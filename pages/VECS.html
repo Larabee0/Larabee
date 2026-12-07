@@ -8,43 +8,47 @@
         <link rel="stylesheet" href="../styles.css">
     </head>
     
+<div class="sidenav">
+            <hr>
+  <a href="#overview">Overview</a>
+            
+            <hr>
+  <a href="#features">Features</a>
+            <hr>
+  <a href="#extensions">VK Extensions & Features</a>
+            <hr>
+  <a href="#gallery">Gallery</a>
+            <hr>
+</div>
     
-    <div class="footer"> 
-        <div style="float:left; margin-left:1%; margin-right:1%;"> <b>William Vickers Hastings</b> | 2026</div>
-        <div style="float:right">
-            <div class="footer-link"> 
-                <a href="mailto:will.vickershastings@gmail.com">EMAIL</a>
-                <img class="icon" src="../images/icons/mail-icon.png">
-            </div>
-            <div class="footer-link"> 
-                <a href="https://discord.com/users/larabee_7067" target="_blank">DISCORD</a>
-                <img class="icon" src="../images/icons/discord-blue-icon.png">
-            </div>
-            <div class="footer-link"> 
-                <a href="https://github.com/Larabee0" target="_blank">GITHUB</a>
-                <img class="icon" src="../images/icons/github-icon.png">
-            </div>
-            <div class="footer-link"> 
-                <a href="https://larabee.itch.io/" target="_blank">ITCH.IO</a>
-                <img class="icon" src="../images/icons/itchio-icon.png">
-            </div>
-            <div class="footer-link"> 
-                <a href="https://www.linkedin.com/in/will-vickers-hastings-572617223/" target="_blank">LINKEDIN</a>
-                <img class="icon" src="../images/icons/linkedin-icon.png">
+    <div class="sidemain">
+        <div class="footer"> 
+            <div style="float:left; margin-left:1%; margin-right:1%;"> <b>William Vickers Hastings</b> | 2026</div>
+            <div style="float:right">
+                <div class="footer-link"> 
+                    <a href="mailto:will.vickershastings@gmail.com">EMAIL</a>
+                    <img class="icon" src="../images/icons/mail-icon.png">
+                </div>
+                <div class="footer-link"> 
+                    <a href="https://discord.com/users/larabee_7067" target="_blank">DISCORD</a>
+                    <img class="icon" src="../images/icons/discord-blue-icon.png">
+                </div>
+                <div class="footer-link"> 
+                    <a href="https://github.com/Larabee0" target="_blank">GITHUB</a>
+                    <img class="icon" src="../images/icons/github-icon.png">
+                </div>
+                <div class="footer-link"> 
+                    <a href="https://larabee.itch.io/" target="_blank">ITCH.IO</a>
+                    <img class="icon" src="../images/icons/itchio-icon.png">
+                </div>
+                <div class="footer-link"> 
+                    <a href="https://www.linkedin.com/in/will-vickers-hastings-572617223/" target="_blank">LINKEDIN</a>
+                    <img class="icon" src="../images/icons/linkedin-icon.png">
+                </div>
             </div>
         </div>
-    </div>
-
-        <div class="wide-banner">
-            <video width="80%" controls="true" autoplay="true" style="display:block; margin:0 auto;">
-                <source src="../videos/cut-Demo.mp4.mov" type="video/mp4">
-                Your browser does not support the video tag.
-            </video>
-        </div>
-
-        <section id="-description" class="main-section">
-            <h1>OUT OF DATE</h1>
-            <p>This page has not been updated for 2 years</p>
+        <section id="overview" class="main-section">
+            <h1>Overview</h1>
             <p><b>Skills Used:</b>Vulkan, SDL3, C#, GLSL, RenderDoc</p>
             <p>
                 <b>See the repo <a href="https://github.com/Larabee0/SDL-Vulkan-CS.git" target="_blank">here</a></b>
@@ -52,96 +56,153 @@
             </p>
             
             <hr>
-            <P>
-                Just to quickly mention, this project is in heavy active development and anything I write here about it is likely not up to date, see the repo for the most up to date information.
-            </P>
             <p>
-                VECS is a 3d game engine written in pure C# (.NET 9.0) using SDL3 as a windower and Vulkan 1.4 as a graphics pipeline. The Engine uses BepuPhysics2 as a physics engine.
+                VECS is a 3d game engine written in pure C# (.NET 10.0) using SDL3 as a windower and Vulkan 1.4 as a graphics library. The Engine uses BepuPhysics2 as a physics engine.
+            </p>
+            <h2>Why?</h2>
+            <p>
+                Originally I built VECS originally for a University module that they expected us to build an OpenGL environemt then make a graphics effect in it. Then I used as the graphics environemnt for my disseration.
             </p>
             <p>
-                The Artefact being demonstrated here is just known as "Planets", for a university module called Graphics and Simulation at the end of 2024.
-            </p>
-            <p>
-                VECS engine itself I developed along side the artefact. The Enity Component System design is based on Unity Entities and other DOTS packages.
-            </p>
-            <p>
-                Since compeltetion of the module I have found I really like working on this engine so have continued to work on it adding features like shader reflection and a physics engine.
-                VECS is in active development and its highly likely the latest version has more features than listed here.
+                I kept developing it after university because it was fun and because it was teaching me about vulkan and game engine design. I'm under no delusion that VECS will ever be used to make a shippable game. It is purely for entertainment and learning.
             </p>
         </section>
 
-        <section id="-features" class="main-section">
+        <section id="features" class="main-section">
             <h2>Features</h2>
-            <div class="gallery">
-                <table>
-                    <tr>
-                        <td>
-                            Draw Indirect By Default 
-                        </td>
-                        <td>
-                            GPU Fustrum Culling
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            SPIR-V Shader Reflection (Graphics and Compute shaders)
-                        </td>
-                        <td>
-                            GPU Occulsion Culling (Indevelopment)
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            Mikktspace Vertex Tangent Generation
-                        </td>
-                        <td>
-                            Simple ECS Arcitecture
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            Assimp and Freeimage/NVTT Asset Importers
-                        </td>
-                        <td>
-                            Real-time Omni-directional Point Light Shadows
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            High Performance BepuPhysics engine
-                        </td>
-                    </tr>
-                </table>
-            </div>
-
+            <table>
+                <tr>
+                    <td>
+                        GPU Fustrum Culling
+                    </td>
+                    <td>
+                        GPU Depth Occulsion Culling
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        Shader Reflection
+                    </td>
+                    <td>
+                       Vertex & MeshTask Shading Support
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        Mikktspace Vertex Tangent Generation
+                    </td>
+                    <td>
+                        Simple ECS Arcitecture
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        Assimp and Magick.NET Asset Importers
+                    </td>
+                    <td>
+                        Casde Dirctional Light Shadows
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        BepuPhysics2 engine
+                    </td>
+                    <td>
+                        Point Light Shadows
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        Deferred Shading
+                    </td>
+                    <td>
+                        Spot Light Shadows
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        Subpixel Morphological Anti-Aliasing 
+                    </td>
+                    <td>
+                        Timeline Semaphores
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        RenderGraph Style Graphics Execution
+                    </td>
+                    <td>
+                        IMGUI & NOESIS Gui
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        Dynamic Shader Recreation
+                    </td>
+                    <td>
+                        Physical Bloom
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        Cubemap Reflections
+                    </td>
+                    <td>
+                        Automatic Texture Compression
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        Timeline Semaphores
+                    </td>
+                    <td>
+                        Dynamic Rendering
+                    </td>
+                </tr>
+            </table>
         </section>
 
         
-        <section id="-gallery" class="main-section">
+        <section id="extensions" class="main-section">
+            <h2>Extensions and Features</h2>
+            <p>
+                Vulkan Features and extensions of note and why I used them.
+            </p>
+            <h3>VK_EXT_descriptor_buffer</h3>
+            <p>
+                <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_descriptor_buffer.html" target="_blank">VK_EXT_descriptor_buffer</a> is a vulkan extension that replace the descriptor set and descriptor pool workflow with a VkBuffer that maps to shader descriptors. This makes the memory allocations for descriptor data more explicit. I found this make descriptor handling much more simple to understand and implement.
+            </p>
+            <p>
+                Descriptor Buffer has been deprcated by <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_descriptor_heap.html" target="_blank">VK_EXT_descriptor_heap</a> which is Vulkan implementation of Direct X 12 feature of the same name and exists due to performance edge case issues particularly on mobile hardware with descriptor buffer. Descriptor heaps have more restrictions such as image/samplers and buffer/uniform resources being treated as separate objects.
+            </p>
+            <h4>Why not Descriptor Heap?</h4>
+            <p>
+                At the time I switched from descriptor sets & pools to descriptor buffer, RenderDoc did not, and at time of writing in December 2026, still does not support descriptor heap. Nvidia Nsight does support descriptor heap but I have an AMD graphics card, and find Nsight not a good a debugging tool as RenderDoc.
+            </p>
+            <p>
+                If and when RenderDoc adds support for descriptor heap then I would consider switching as descriptor buffer is deprecated.
+            </p>
+            <h3>VK_KHR_dynamic_rendering</h3>
+            <p>
+                <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_dynamic_rendering.html" target="_blank">VK_KHR_dynamic_rendering</a> Is technically not an extension in VECS as it was rolled into Vulkan 1.3, first introduced as a extension in Vulkan 1.1. Dynamic Rendering is wonderful. It allows developers to create single-pass render instances on the fly without the need for VkRenderPass objects or VkFrameBuffers. These two objects are totally unused.
+            </p>
+            <p>
+                The execution simplification and reduction in VkObjects make developing a renderer in Vulkan much simpler to implement and debug.
+                The biggest benefit in my mind is the un-linking of graphics pipelines from specific VkImage objects (via frame buffers). In Dynamic Rendering I can have the same graphics pipeline render to any number of different VkImage RenderTargets in a single frame, within or across multiple command buffers. This can really cut down on the number of duplicate pipeline objects needed, especially for things like overlay operations.
+            </p>
+            <h3>NOESIS</h3>
+            <p>
+                For NOESISgui I had to write my own Vulkan Driver based on the CPP Vulkan driver in the Noesis sample, I made some improvements on it to reduce the number of graphics pipeline variants needed. Firstly by using dynamic rendering, and secondly from extened dynamic states. Vulkan supports (depending on the driver) additional dynamic states for polygon mode, color blend equation & enable, rasterization samples and colorwrite enable. These are all ops the sample NOESIS driver treats as static per pipeline but can be made dynamic, which massively cuts the number of duplicate pipelines (that is pipelines with the same shader modules) NOESIS creates.
+            </p>
+            <p>
+                Per Vulkans guidence minimising the number of graphics pipelines and vkCmdBindPipeline calls is an easy way to improve performance. Dynamic Rendering and additional dynamic states are what has allowed VECS to use just ~21 pipelines in its Sponza demo scene, with SMAA, Bloom, SSAO and the NOESIS Editor View.
+            </p>
+        </section>
+
+        <section id="gallery" class="main-section">
             <h2>Gallery</h2>
-            <div class="gallery">
-                <p>Some performance metrics</p>
-                <img  class="gallery-screenshot" src="../images/Planet.png" width="30%">
-
-                <img class="gallery-screenshot" src="../images/VECS Planets Generation.png" width="65%">
-
-                
-            </div>
-            <div class="gallery">
-                <h3>Absolute geometry limit (by video memory)</h3>
-                <img class="gallery-screenshot" src="../images/503mTris.png" width="40%">
-
-                <img class="gallery-screenshot" src="../images/503mTrisFPS.png" width="40%">
-                <p>It ran at 3fps on my old laptop, but the fact it ran at all was impressive</p>
-            </div>
         </section>
-
-        <section id="-code" class="main-section">
-            <h2>Code snippets</h2>
-            <div class="gallery">
-                
-            </div>
-        </section>
+    </div>
 
     </body>
 
