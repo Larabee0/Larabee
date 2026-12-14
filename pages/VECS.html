@@ -17,6 +17,12 @@
             <hr>
   <a href="#extensions">VK Extensions & Features</a>
             <hr>
+  <a href="#drawgen">Draw Command Generation</a>
+            <hr>
+  <a href="#culling">Culling System</a>
+            <hr>
+  <a href="#meshtask">Mesh Shading</a>
+            <hr>
   <a href="#gallery">Gallery</a>
             <hr>
 </div>
@@ -197,6 +203,276 @@
             <p>
                 Per Vulkans guidence minimising the number of graphics pipelines and vkCmdBindPipeline calls is an easy way to improve performance. Dynamic Rendering and additional dynamic states are what has allowed VECS to use just ~21 pipelines in its Sponza demo scene, with SMAA, Bloom, SSAO and the NOESIS Editor View.
             </p>
+        </section>
+
+        <section id="drawgen" class="main-section">
+            <h2>Draw Command Generation</h2>
+            <p>
+                This section explains how the draw command generation system works in VECS, this specifically applies to objects rendered from the entity component system for entities that use the RenderMesh, MaterialProvider and LocalToWorld components as this covers a vast majority of render calls. I shall refer to this as entity rendering.
+            </p>
+            <h3>DrawIndirect</h3>
+            <p>
+                VECS uses Indirect drawing, sometimes called a GPU driven rendering. This design allows the GPU to modify what draw commands it executes post command buffer recording using a compute shader and reduces the number of CmdDraw calls made by the CPU during rendering.
+            </p>
+            <p>
+                When the rendered Entities are modified a GPU Buffer of Draw commands is updated which provide the parameters ususally used in a CmdDrawIndexed command. The buffer is then sent to the GPU and isnt modified by the CPU until the rendering contents is changed. To draw objects, bind pipelines and descriptors as usually then use CmDrawIndexedIndirect to draw indirectly, this method takes the VkBuffer and number of cmds from that buffer to execute.
+            </p>
+            <p>
+                Its important the commands in this buffer are sorted such to minimise the number of descriptor and VkPipeline binds. This saves the number of CPU draw calls requested and ensures the GPU doesnt  have to perform unnecessarily bind commands.
+            </p>
+            <p>
+                Culling is achieved using a Compute Shader run before the RenderPass starts, this modifies the VkBuffer of DrawCommands by setting the InstanceCount to 0 or 1. See the culling section for more about culling specifically.
+            </p>
+            <h3>DrawBlob</h3>
+            <p>
+                DrawBlob performs 3 main actions, Convert Entity Data to Rendering Data, Draw Command Creation, Draw Command Execution and Draw Command Culling.
+            </p>
+            <h4> RenderBuffers</h4>
+            <p>
+                DrawBlob converts entity data to rendering data using RenderBuffers, a RenderBuffer defines how specific IComponent should be converted to an element of a VkBuffer (RenderBuffer) and what shader property this buffer maps to.
+            </p>
+            <p>
+                The abstract class RenderBuffer should be inherited from to create an automatically registered VkBuffer that engine will copy per entity data to. It comes by default with RenderBuffers for LocalToWorld (ModelMatrices), MainColour (4 component 0-1 colour vector) and WorldRenderBounds (AABB). So long as any shaders wanting to reference the buffer use same property name as the implementing RenderBuffer everything hooks up automatically.
+            </p>
+            
+            <pre class="code-bg code-member">
+                <span class="code-comment">// Example of a RenderBuffer definition from VECS for the LocalToWorld component</span>
+
+                <span class="code-keyword">public class</span> <span class="code-class">LocalToWorldRB</span> : <span class="code-class">RenderBuffer</span>&lt<span class="code-struct">LocalToWorld</span>, <span class="code-struct">ModelMatrices</span>&gt
+                {
+                    <span class="code-keyword">public</span> <span class="code-class">LocalToWorldRB</span>() : <span class="code-keyword">base</span>(<span class="code-class">ShaderProperties</span>.<span class="code-member">MatricesBufferId</span>, <span class="code-comment">// shader property</span>
+                        <span class="code-keyword">new</span> <span class="code-struct">LocalToWorld</span>() { <span class="code-member">Value</span> <span class="code-operator">=</span> <span class="code-struct">Matrix4x4</span>.<span class="code-member">Identity</span> },            <span class="code-comment">// default component value</span>
+                        <span class="code-keyword">new</span> <span class="code-struct">ModelMatrices</span>(<span class="code-struct">Matrix4x4</span>.<span class="code-member">Identity</span>))                        <span class="code-comment">// default buffer element value</span>
+                    {
+                    
+                    }
+                
+                    [<span class="code-class">MethodImpl</span>(<span class="code-number">MethodImplOptions</span>.<span class="code-member">AggressiveInlining</span>)]
+                    <span class="code-keyword">public override</span> <span class="code-struct">ModelMatrices</span> <span class="code-method">GetData</span>(LocalToWorld <span class="code-local">component</span>)
+                    {
+                        <span class="code-control">return</span> <span class="code-keyword">new</span>(<span class="code-local">component</span>.<span class="code-member">Value</span>);
+                    }
+                }
+            </pre>
+            <h3>Queues</h3>
+            <p>
+                DrawBlob uses DrawQueues for draw command generation and execution. For generation, entities are copied to four local arrays, an entity refernece, the specific IndirectDrawCommand, and a MeshMaterialReference. During this data gathering phase, each MeshMaterialReference is sent to every DrawQueue registered to DrawBlob, they decide if it wishes to add or skip the entity to its draw command list.
+            </p>
+            <pre class="code-bg code-member">
+                <span class="code-comment">// Example of a DrawQueue definition from VECS for the Forward rendering</span>
+
+                <span class="code-keyword">internal class</span> <span class="code-class">ForwardQueue</span> : <span class="code-class">DrawQueueBase</span>
+                {
+                    <span class="code-keyword">private readonly</span> <span class="code-class">HashSet</span>&lt<span class="code-keyword">ulong</span>&gt ForwardMats <span class="code-operator"></span><span class="code-operator">=</span> [];
+                    
+                    <span class="code-keyword">public</span> <span class="code-class">ForwardQueue</span>(<span class="code-keyword">string</span> <span class="code-local">name</span>) : <span class="code-keyword">base</span>(<span class="code-local">name</span>)
+                    {
+                        <span class="code-class">AssetDataBase</span>&lt<span class="code-class">Material</span>&gt.<span class="code-method">AddOnAddedListener</span>(<span class="code-method">OnMaterialAdded</span>);
+                        <span class="code-class">AssetDataBase</span>&lt<span class="code-class">Material</span>&gt.<span class="code-method">AddOnRemovedListener</span>(<span class="code-method">OnMaterialRemoved</span>);
+                        
+                        <span class="code-comment">// Ensure all valid materials are being listened for by this queue</span>
+                        <span class="code-class">AssetDataBase</span>&lt<span class="code-class">Material</span>&gt.AllAssetsListForReading.<span class="code-method">ForEach</span>(<span class="code-method">OnMaterialAdded</span>);
+                    }
+                    
+                    <span class="code-comment">// Adds any new materials created during runtime that should be listened for in this queue</span>
+                    <span class="code-keyword">private void</span> <span class="code-method">OnMaterialAdded</span>(<span class="code-class">Material</span> <span class="code-local">newMaterial</span>)
+                    {
+                        <span class="code-control">if</span> (<span class="code-local">newMaterial</span>.Pipeline.PipelineType <span class="code-operator">!=</span> <span class="code-number">PipelineType</span>.Forward) <span class="code-control">return</span>;
+                        ForwardMats.<span class="code-method">Add</span>(<span class="code-local">newMaterial</span>.CombinedHash);
+                    }
+                    
+                    <span class="code-comment">// Removes any destroyed materials during runtime that was in this queue</span>
+                    <span class="code-keyword">private void</span> <span class="code-method">OnMaterialRemoved</span>(<span class="code-class">Material</span> <span class="code-local">oldMaterial</span>)
+                    {
+                        ForwardMats.<span class="code-method">Remove</span>(<span class="code-local">oldMaterial</span>.CombinedHash);
+                    }
+                
+                    <span class="code-comment">// During Entity Copying this is called to Increment the number of entities this queue will contain</span>
+                    <span class="code-comment">// this cuts on repeated memory reallocation</span>
+                    <span class="code-keyword">internal override void</span> <span class="code-method">IncrementQueueCount</span>(<span class="code-keyword">in</span> <span class="code-struct">MeshMaterialReference</span> <span class="code-local">entityData</span>)
+                    {
+                        <span class="code-control">if</span> (ForwardMats.<span class="code-method">Contains</span>(<span class="code-local">entityData</span>.ColourHash))
+                        {
+                            <span class="code-class">Interlocked</span>.<span class="code-method">Increment</span>(<span class="code-keyword">ref</span> _queueCount);
+                        }
+                    }
+
+                    <span class="code-comment">// this method and the one above are executed in a parallel for loop.</span>
+                    <span class="code-comment">Interlocked.Increment ensures memory safety</span>
+                    <span class="code-keyword">internal override void</span> <span class="code-method">AddToQueue</span>(<span class="code-keyword">in</span> <span class="code-struct">MeshMaterialReference</span> <span class="code-local">entityData</span>)
+                    {
+                        <span class="code-control">if</span> (ForwardMats.<span class="code-method">Contains</span>(<span class="code-local">entityData</span>.ColourHash))
+                        {
+                            <span class="code-keyword">var</span> <span class="code-local">index</span> <span class="code-operator">=</span> <span class="code-class">Interlocked</span>.<span class="code-method">Increment</span>(<span class="code-keyword">ref</span> _queueIndexer) <span class="code-operator">-</span> <span class="code-number">1</span>;
+                            _queue[<span class="code-local">index</span>] <span class="code-operator">=</span> entityData;
+                        }
+                    }
+                
+                    <span class="code-keyword">internal override void</span> <span class="code-method">SortQueuePhaseOne</span>()
+                    {
+                        <span class="code-control">if</span> (_queueCount > <span class="code-number">0</span>)
+                        {
+                            <span class="code-class">Array</span>.<span class="code-method">Sort</span>(_queue, <span class="code-keyword">new</span> <span class="code-struct">SortByColour</span>());
+                            <span class="code-method">CountColourIslands</span>();
+                        }
+                    }
+                }
+            </pre>
+            <p>
+                Queues are ususally added to/removed from DrawBlob by the active renderer. But some like the transparent queue are added by the OIT pass.
+            </p>
+            <p>
+                Once the all queues have gathered all the entities they will generate commands for, in parallel each queue is sorted (SortQueuePhaseOne) and then has its material islands counted. What is a Material Island? It is a set of entity draw commands that share the same VkPipeline, material variant and mesh - or to put it another way it represents a single CPU DrawCall which may cover 0 to N IndirectDrawCalls on the GPU.
+            </p>
+            <p>
+                With MaterialIslands counted, IndirectDrawCommands can be written to the indirect command Buffer. It also generates the DrawBatches which are a group of MaterialIslands that share the same VkPipeline
+            </p>
+            <h4>Draw Command Execution</h4>
+            <p>
+                When a I want to Execute Entity Draws, I call DrawBlob.Execute, and provides a reference to or the id of the queue it wants to draw. This is passed through to the queue itself.
+            </p>
+            <p>
+                The queue iterates through its draw batches in order, and gets the GraphicsPipeline (VkPipeline) for the batch, and calls ExecuteDrawCommands on the GraphicsPipeline, providing the indirect command buffer and the CPU side drawCalls (cmds). For more information about the MeshTask shading pathway, see the MeshTask Shading section.
+            </p>
+            <pre class="code-bg code-member">
+                <span class="code-comment">// DrawQueueBase defines ExecuteDraws DrawType allows selection of MeshTask and or Vertex or None.</span>
+                
+                <span class="code-keyword">internal void</span> <span class="code-method">ExecuteDraws</span>&lt<span class="code-number">T</span>&gt(<span class="code-class">SwapChainBuffer</span>&lt<span class="code-struct">VECSDrawIndexIndirectCommand</span>&gt <span class="code-local">indirectCmds</span>,
+                    <span class="code-struct">VkCommandBuffer</span> <span class="code-local">commandBuffer</span>, <span class="code-struct">Span</span>&lt<span class="code-number">T</span>&gt <span class="code-local">pushConstantBuffer</span>, <span class="code-number">VkCullModeFlags</span> <span class="code-local">cullMode</span>,
+                    <span class="code-number">DrawType</span> <span class="code-local">drawMode</span> = <span class="code-number">DrawType</span>.All) <span class="code-keyword">where</span> <span class="code-number">T</span> : <span class="code-keyword">unmanaged</span>
+                {
+                    <span class="code-local">drawMode</span> = <span class="code-local">drawMode</span>.<span class="code-method">NormalizeForMeshShading</span>();
+                    <span class="code-control">if</span> (<span class="code-local">drawMode</span> <span class="code-operator">==</span> <span class="code-number">DrawType</span>.None) <span class="code-control">return</span>;
+                    <span class="code-class">GraphicsDevice</span>.<span class="code-method">BeginLabelCmd</span>(<span class="code-local">commandBuffer</span>, $"Draw {AssetName} Queue");
+                    <span class="code-comment">// draw batches/draw calls do not align</span>
+                    <span class="code-control">for</span> (<span class="code-keyword">int</span> <span class="code-local">i</span> <span class="code-operator">=</span> <span class="code-number">0</span>; <span class="code-local">i</span> <span class="code-operator">&lt</span> _drawBatchExecuteOrder.Length; <span class="code-local">i</span><span class="code-operator">++</span>)
+                    {
+                        <span class="code-keyword">int</span> <span class="code-local">key</span> <span class="code-operator">=</span> _drawBatchExecuteOrder[<span class="code-local">i</span>];
+                        <span class="code-keyword">var</span> <span class="code-local">region</span> <span class="code-operator">=</span> _drawBatches[<span class="code-local">key</span>];
+                        <span class="code-keyword">var</span> <span class="code-local">pipeline</span> <span class="code-operator">=</span> <span class="code-class">AssetDataBase</span>&lt<span class="code-class">GraphicsPipeline</span>&gt.<span class="code-method">GetHashed</span>(<span class="code-local">key</span>);
+                        <span class="code-control">if</span> (<span class="code-local">pipeline</span>.IsMeshShader <span class="code-operator">&&</span> (<span class="code-number">DrawType</span>.Mesh <span class="code-operator">|</span> <span class="code-local">drawMode</span>) <span class="code-operator">==</span> <span class="code-local">drawMode</span>)
+                        {
+                            <span class="code-keyword">var</span> <span class="code-local">cmds</span> <span class="code-operator">=</span> _meshDrawCalls.<span class="code-method">AsSpan</span>(<span class="code-local">region</span>.StartIndex, <span class="code-local">region</span>.Count);
+                            <span class="code-local">pipeline</span>.<span class="code-method">ExecuteDrawMeshCommandsPushConstantOverride</span>(<span class="code-local">pushConstantBuffer</span>, <span class="code-local">commandBuffer</span>,
+                            <span class="code-local">cmds</span>, <span class="code-local">region</span>.Count, <span class="code-local">cullMode</span>);
+                        }
+                        <span class="code-control">else if</span>(<span class="code-operator">!</span><span class="code-local">pipeline</span>.IsMeshShader <span class="code-operator">&&</span> (<span class="code-number">DrawType</span>.Vertex <span class="code-operator">|</span> <span class="code-local">drawMode</span>) <span class="code-operator">==</span> <span class="code-local">drawMode</span>)
+                        {
+                            <span class="code-keyword">var</span> <span class="code-local">cmds</span> <span class="code-operator">=</span> _indirectDrawCalls.<span class="code-method">AsSpan</span>(<span class="code-local">region</span>.StartIndex, <span class="code-local">region</span>.Count);
+                            <span class="code-local">pipeline</span>.<span class="code-method">ExecuteDrawCommandsPushConstantOverride</span>(<span class="code-local">pushConstantBuffer</span>, <span class="code-local">commandBuffer</span>,
+                            <span class="code-local">cmds</span>, <span class="code-local">region</span>.Count, <span class="code-local">indirectCmds</span>, <span class="code-local">cullMode</span>);
+                        }
+                    }
+                    <span class="code-class">GraphicsDevice</span>.<span class="code-method">EndLabelCmd</span>(<span class="code-local">commandBuffer</span>);
+                }
+            </pre>
+            <p>
+                In the GraphicsPipeline object the CPU draw commands are iterated. It returns immediately if there are no draws to execute, although this should never happen as it is caught earlier during culling. The basic operation is rebind the descriptor sets when the material variant changes, and rebind the mesh when that changes.
+            </p>
+            <pre class="code-bg code-member">
+                <span class="code-keyword">public void</span> <span class="code-method">ExecuteDrawCommandsPushConstantOverride</span>&lt<span class="code-number">T</span>&gt(<span class="code-struct">RendererFrameInfo</span> <span class="code-local">frameInfo</span>,
+                    <span class="code-struct">Span</span>&lt<span class="code-number">T</span>&gt <span class="code-local">pushConstantBuffer</span>, <span class="code-struct">VkCommandBuffer</span> <span class="code-local">commandBuffer</span>,
+                    <span class="code-struct">Span</span>&lt<span class="code-struct">MaterialDrawCommand</span>&gt <span class="code-local">drawCmds</span>, <span class="code-keyword">int</span> <span class="code-local">matDrawCount</span>,
+                    <span class="code-class">SwapChainBuffer</span>&lt<span class="code-struct">VECSDrawIndexIndirectCommand</span>&gt <span class="code-local">indirectCmdBuffer</span>) <span class="code-keyword">where</span> <span class="code-number">T</span> : <span class="code-keyword">unmanaged</span>
+                {
+                    <span class="code-control">if</span> (<span class="code-local">matDrawCount</span> <span class="code-operator">&lt=</span> <span class="code-number">0</span>) <span class="code-control">return</span>;
+                    <span class="code-keyword">var</span> <span class="code-local">frameIndex</span> <span class="code-operator">=</span> <span class="code-class">Presenter</span>.FrameIndex;
+                    
+                    <span class="code-comment">// Gets the first command which has a material variant that exists</span>
+                    <span class="code-keyword">int</span> <span class="code-local">firstCommand</span> <span class="code-operator">=</span> <span class="code-method">FirstCommand</span>(<span class="code-local">matDrawCount</span>);
+                
+                    <span class="code-keyword">var</span> <span class="code-local">command</span> <span class="code-operator">=</span> <span class="code-local">drawCmds</span>[<span class="code-local">firstCommand</span>];
+                
+                    <span class="code-control">if</span> (_preBindUpdate)
+                    {
+                        <span class="code-method">Update</span>(<span class="code-keyword">this</span>);
+                    }
+                
+                
+                    <span class="code-struct">Span</span>&lt<span class="code-struct">VkDescriptorBufferBindingInfoEXT</span>&gt <span class="code-local">bindingInfo</span> <span class="code-operator">=</span> <span class="code-keyword">stackalloc</span> <span class="code-struct">VkDescriptorBufferBindingInfoEXT</span>[_descriptorSetCount];
+                    <span class="code-struct">Span</span>&lt<span class="code-keyword">ulong</span>&gt <span class="code-local">offsets</span> <span class="code-operator">=</span> <span class="code-keyword">stackalloc</span> <span class="code-keyword">ulong</span>[_descriptorSetCount];
+                    <span class="code-struct">Span</span>&lt<span class="code-keyword">uint</span>&gt <span class="code-local">indices</span> <span class="code-operator">=</span> <span class="code-keyword">stackalloc</span> <span class="code-keyword">uint</span>[_descriptorSetCount];
+                    
+                    <span class="code-method">GetInitialDescriptors</span>(<span class="code-local">frameIndex</span>, <span class="code-local">command</span>.Variant, <span class="code-local">bindingInfo</span>, <span class="code-local">offsets</span>, <span class="code-local">indices</span>);
+                    <span class="code-method">BindPipe</span>(<span class="code-local">commandBuffer</span>);
+                    <span class="code-method">SetDescriptors</span>(<span class="code-local">commandBuffer</span>, <span class="code-local">bindingInfo</span>, <span class="code-local">offsets</span>, <span class="code-local">indices</span>);
+                    
+                    <span class="code-keyword">int</span> <span class="code-local">lastVariant</span> <span class="code-operator">=</span> <span class="code-local">command</span>.Variant;
+                    <span class="code-method">SetCullModeAuto</span>(<span class="code-local">commandBuffer</span>, <span class="code-local">lastVariant</span>);
+                    <span class="code-control">for</span> (<span class="code-keyword">int</span> <span class="code-local">i</span> <span class="code-operator">=</span> <span class="code-number">0</span>; <span class="code-local">i</span> <span class="code-operator">&lt</span> <span class="code-local">matDrawCount</span>; <span class="code-local">i</span><span class="code-operator">++</span>)
+                    {
+                        <span class="code-local">command</span> = <span class="code-local">drawCmds</span>[<span class="code-local">i</span>];
+                        
+                        <span class="code-comment">// Skip command if the material variant doesnt exists</span>
+                        <span class="code-control">if</span> (_matVariants[<span class="code-local">command</span>.Variant] <span class="code-operator">==</span> <span class="code-keyword">null</span>)
+                        {
+                            <span class="code-control">continue</span>;
+                        }
+                        
+                        <span class="code-comment">// When the material variant changes the descriptors and cull mode should be updated</span>
+                        <span class="code-control">if</span> (<span class="code-local">lastVariant</span> != <span class="code-local">command</span>.Variant)
+                        {
+                            <span class="code-method">UpdateVariantDescriptors</span>(<span class="code-keyword">ref</span> <span class="code-local">lastVariant</span>, <span class="code-local">frameIndex</span>, <span class="code-local">command</span>.Variant, <span class="code-local">offsets</span>);
+                            <span class="code-method">UpdateOffsets</span>(<span class="code-local">commandBuffer</span>, <span class="code-local">offsets</span>, <span class="code-local">indices</span>);
+                            <span class="code-method">SetCullModeAuto</span>(<span class="code-local">commandBuffer</span>, <span class="code-local">lastVariant</span>);
+                        }
+                    
+                        <span class="code-method">ExecuteDrawCommand</span>(<span class="code-local">commandBuffer</span>, <span class="code-local">pushConstantBuffer</span>, <span class="code-local">indirectCmdBuffer</span>, <span class="code-local">command</span>);
+                    }
+                }
+
+                <span class="code-comment">// helper for binding, mesh, push constant and recording drawcmd</span>
+
+                [<span class="code-class">MethodImpl</span>(<span class="code-number">MethodImplOptions</span>.AggressiveInlining)]
+                <span class="code-keyword">private void</span> <span class="code-method">ExecuteDrawCommand</span>&lt<span class="code-number">T</span>&gt(<span class="code-struct">VkCommandBuffer</span> <span class="code-local">commandBuffer</span>, <span class="code-struct">Span</span>&lt<span class="code-number">T</span>&gt <span class="code-local">pushConstantBuffer</span>,
+                    <span class="code-class">SwapChainBuffer</span>&lt<span class="code-struct">VECSDrawIndexIndirectCommand</span>&gt <span class="code-local">indirectCmdBuffer</span>,
+                    <span class="code-struct">MaterialDrawCommand</span> <span class="code-local">command</span>) <span class="code-keyword">where</span> <span class="code-number">T</span> : <span class="code-keyword">unmanaged</span>
+                {
+                    <span class="code-method">BindPushConstants</span>(<span class="code-local">commandBuffer</span>, <span class="code-local">pushConstantBuffer</span>);
+                    <span class="code-keyword">var</span> <span class="code-local">mesh</span> <span class="code-operator">=</span> <span class="code-class">AssetDataBase</span>&lt<span class="code-class">DirectMesh</span>&gt.<span class="code-method">GetHashed</span>(<span class="code-local">command</span>.DirectMesh);
+                    
+                    
+                    <span class="code-comment">// Will only bind VkBuffers for attributes used by the GraphicsPipeline</span>
+                    <span class="code-comment">// Has internal checks to avoid rebinding the same mesh buffers </span>
+                    <span class="code-local">mesh</span>.<span class="code-method">BindSpecificBuffers</span>(<span class="code-local">commandBuffer</span>,
+                        _graphicsPipelineConfigInfo.BindingDescriptions,
+                        _graphicsPipelineConfigInfo.AttributeDescriptions);
+                    <span class="code-keyword">unsafe</span>
+                    {
+                        <span class="code-keyword">uint</span> <span class="code-local">commandSize</span> <span class="code-operator">=</span> (<span class="code-keyword">uint</span>)<span class="code-keyword">sizeof</span>(<span class="code-struct">VECSDrawIndexIndirectCommand</span>);
+                        <span class="code-class">GraphicsDevice</span>.DeviceAPI.<span class="code-method">vkCmdDrawIndexedIndirect</span>(
+                            <span class="code-local">commandBuffer</span>,
+                            <span class="code-local">indirectCmdBuffer</span>.ActiveVkBuffer,
+                            (<span class="code-keyword">uint</span>)<span class="code-local">command</span>.MeshSubRegion.StartIndex <span class="code-operator">*</span> <span class="code-local">commandSize</span>,
+                            (<span class="code-keyword">uint</span>)<span class="code-local">command</span>.MeshSubRegion.Count, <span class="code-local">commandSize</span>
+                        );
+                    }
+                }
+            </pre>
+            <p>
+                Below show Indirect command execution in RenderDoc of the main Sponza test scene. This shows the Deferred object pass and the depth only prepass
+            </p>
+            
+            <div class="gallery-grid" >
+                <figure width="52%">
+                    <img class="gallery-screenshot" src="../images/VECS/DrawIndirectDepth.png" width="100%">
+                    <figcaption>The DepthQueue is able to bundle nearly all the drawcalls into a single indirect call, the remaining items are AlphaClipped objects.<br>The deferred queue is drawing the same objects (sans the 2880 index sphere) As there are a lot more variance in materials a lot more indirect DrawCommands are issued, but still major savings can be made when entities share meshes and materials</figcaption>
+                </figure>
+                <figure width="25%">
+                    <img src="../images/VECS/DrawIndirectDeferred.png"  width="100%">
+                </figure>
+            </div>
+            <h4>Draw Command Culling</h4>
+            <p>Culling commands are issued using the same pattern as execution. You call DrawBlob.Cull and provide the queue id or reference. Interally, the DrawBlob then calls Cull on the Queue which sends its IndirectCommandBuffer to the FustrumCull class to prepare and dispatch the compute shader.</p>
+            <p>The method returns a bool to indicate if the culling operation occured, if there are no commands to cull, no cull dispatch is made. As Compute Shaders can only be dispatched outside RenderPasses, this flag lets me skip the RenderPass where possible, or perform just a clear op.</p>
+        </section>
+            
+        <section id="culling" class="main-section">
+            <h2>Culling System</h2>
+        </section>
+
+        <section id="meshtask" class="main-section">
+            <h2>Mesh Task Shading</h2>
         </section>
 
         <section id="gallery" class="main-section">
