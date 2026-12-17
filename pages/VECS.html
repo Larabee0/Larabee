@@ -17,6 +17,8 @@
             <hr>
   <a href="#extensions">VK Extensions & Features</a>
             <hr>
+  <a href="#framesync">Frame Submission</a>
+            <hr>
   <a href="#drawgen">Draw Command Generation</a>
             <hr>
   <a href="#culling">Culling System</a>
@@ -65,7 +67,7 @@
             <p>
                 VECS is a 3d game engine written in pure C# (.NET 10.0) using SDL3 as a windower and Vulkan 1.4 as a graphics library. The Engine uses BepuPhysics2 as a physics engine.
             </p>
-            <h2>Why?</h2>
+            <h2>Why make a game engine?</h2>
             <p>
                 Originally I built VECS originally for a University module that they expected us to build an OpenGL environemt then make a graphics effect in it. Then I used as the graphics environemnt for my disseration.
             </p>
@@ -203,6 +205,60 @@
             <p>
                 Per Vulkans guidence minimising the number of graphics pipelines and vkCmdBindPipeline calls is an easy way to improve performance. Dynamic Rendering and additional dynamic states are what has allowed VECS to use just ~21 pipelines in its Sponza demo scene, with SMAA, Bloom, SSAO and the NOESIS Editor View.
             </p>
+        </section>
+
+        <section id="framesync" class="main-section">
+            <h2>Frame and Queue synchronisation</h2>
+            <h3>Timeline Semaphores</h3>
+            <p>
+                VECS uses two extensions, <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_timeline_semaphore.html" target="_blank">Timeline Semaphores</a> and the <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_synchronization2.html" target="_blank">synchronization2</a>, for frame and work submission both have been core parts of Vulkan since 1.2 and 1.3 respectively.
+            </p>
+            <p>
+                Timeline Semaphores extend and mostly replace the Binary Semaphores vulkan uses. Binary semaphores can either be in the signaled or unsignaled state. A timeline semaphore is attached to a 64 bit number that can only increase. Queue submissions can wait and signal the same timeline semaphore,
+                a Sumbssion waits for the value of the counter to be equal to or greater than an arbitary value provided at submission time, while a Submission can signal the semaphore to increase to a value provided at submission time.
+            </p>
+            <p>Timeline Semaphores can be used across multiple queues, althought VECS only uses a single queue for everything. A fancy feature of Timeline Semaphores is the ability to signal and wait for them on the host side allowing VkFences to be totally disposed of.</p>
+            <p>Within the same queue work must be submitted to the queue to guaratee forward progress, this means you cannot submit a command buffer that depends on the work of a command buffer submitted afterwards. Across multiple queues this restriction does not apply. I considered using multiple queues but havent as the AMD graphics drivers for linux, at least that I could find only supports a single graphics queue.</p>
+            <h4>Timeline Semaphores & PresentKHR Gotcha</h4>
+            <p>
+                Timeline semaphores cannot be used in vkQueuePresentKHR calls. This requires some extra finagling for synchronising presents but presents are differnet from every other type of submission so in pratice this is ok.
+            </p>
+            <h3>Submission and Present</h3>
+            <p>
+                Most of this section describes the function of the Advanced Submission class. 
+            </p>
+            <h4>Threads</h4>
+            <p>
+                This diagram probably does a better job and showing what is actually going on than the text below does. The actual time durations are not to scale, Queue submit and swap chain sync in practice operate for a fraction of the time the main thread runs.
+            </p>
+            <div class="gallery-grid" >
+                <figure width="100%">
+                    <img class="gallery-screenshot" src="../images/VECS/Submission Threads.svg" width="100%">
+                    <figcaption>The Main and Swap Chain Sync threads are dependant on each other, Swap Chain Sync will unblock the Main Thread as soon as possible - it really does just modify two numbers before unblocking it. The queue Submitter is given work by both threads, the Timeline wait acts as the sync point between the host and gpu, but it does not make the queue submitter dependant on any other thread.</figcaption>
+                </figure>
+            </div>
+            <p>For the purposes of Sumbission, Vulkan has three threads. The "Main Thread", is responsible for creating work to submit and running the update loop.</p>
+            <p>The "SwapChain Syncroniser" thread manages the SwapChain - acquiring swapchain images and enqueueing present operations. It also controls the "frame index" for frames in flight purposes, by default VECS allows two concurrent frames.</p>
+
+            <p>The Main Thread signals and waits on the Syncroniser thread when a frame has finished being recorded, once signaled the Syncroniser increments the frameIndex and semaphore reference counter value. At this point the synchroniser unblocks the Main Thread, allowing generation of the next frame to begin. While that frame is being generated, it prepares the swapchain for present by copying the display output texture to the swapchain image and enqueueing the special present submission for Queue Submitter Thread.</p>
+            <p>This special submission only includes the commands for copying the output texture to the swapchain and has two additional binary semaphores ontop of the timeline semaphore, firstly a wait for "acquired image ready" - to indicate the swapchain can be copied to, and secondly a signal "render complete" - which is what vkQueuePresentKHR will wait for.</p>
+
+            <p>Finally the "Queue Submitter" thread which is the only thread allowed to submit to the VkQueue object. This thread basically runs a constant loop emptying a queue of submission operations. It has logic to ensure forward progress is made by buffering submissions that are waiting for a signal it knows there has been no submission to provide the signal, then submits these buffered items sequentially.</p>
+            <p>It doesn't actually run the loop constantly it is dependant on a signal operation which is triggered whenever a submission is enqueued.</p>
+            <p>Queue Submitter also has logic for QueuePresent operations generated by the SwapChain Syncroniser thread, after submitting these it waits for the timeline semaphore to reach the "BeginPresent" mark before submitting more work.</p>
+            <p>
+                Queue submissions can be made at any point during the frame render cycle and from any thread in VECS. The Queue Submitter thread will buffer them and submit them when appropriate.
+            </p>
+            <h4>Whats the point?</h4>
+            <p>
+                Maximise hardware utilisation. This is designed minimises the time the host is waiting to generate and submit work. Being able to submit work at any point also enables the GPU to start executing a command buffer before the frame has actually finished generation.
+            </p>
+            <div class="gallery-grid" >
+                <figure width="100%">
+                    <img class="gallery-screenshot" src="../images/VECS/GPUBusy.png" width="100%">
+                    <figcaption>This is a screenshot of the GPU Busy vs frametime graph from Intel Presentmon. In a perfect world these two lines are ontop of each other. The closer they are the lower the idle time on the GPU is, this is effectively a graph showing how CPU bottlenecked the game is. The Sponza test scene in VECS is very light weight for my RX 7800XT, it runs at 610fps and appears CPU bottlenecked by 90 microseconds.</figcaption>
+                </figure>
+            </div>
         </section>
 
         <section id="drawgen" class="main-section">
