@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Disseration</title>
+        <title>Dissertation</title>
         <link rel="stylesheet" href="../styles.css">
     </head>
     
@@ -39,20 +39,20 @@
             <h3>Wide analysis of QSlim Applied to Generated Convex Terrain</h3>
             <div  class="main-section">
             <p>This is a writeup of the presentation and defence I gave for my bsc dissertation at university</p>
-            <p>I got a 1st for my disseration, I was told off the record that this was the highest scoring paper in that year group, which was surprising to me, but I have major imposter syndrome</p>
-            <p>This page is supplemtentry to the full research paper pdf avaliable below. I transcribed the presentation/defence I gave into this page but be aware these presentations mainly serve as an opportunity for the university staff to ask questions and get additional context for the actual research papers.</p>
+            <p>I got a 1st for my dissertation, I was told off the record that this was the highest scoring paper in that year group, which was surprising to me, but I have major imposter syndrome</p>
+            <p>This page is supplementary to the full research paper pdf available below. I transcribed the presentation/defence I gave into this page but be aware these presentations mainly serve as an opportunity for the university staff to ask questions and get additional context for the actual research papers.</p>
             <p>Additionally, I transcribed this 2 years after giving the defence and my memory of everything has faded a bit.</p>
 
             
                 <p>
-                    The project compared the accuray of the optimised mesh to a very high sample rate generated mesh - this high sample rate mesh is composed of millions of vertices and is very unoptimised.
-                    QSlim's goal is to min-max geometry to shape accuracy using geometric deviation anaylsis. I compared it to the terrain generator configured to the same number of triangles as QSlim to see which was better able to represent the shape.
+                    The project compared the accuracy of the optimised mesh to a very high sample rate generated mesh - this high sample rate mesh is composed of millions of vertices and is very un-optimised.
+                    QSlim's goal is to min-max geometry to shape accuracy using geometric deviation analysis. I compared it to the terrain generator configured to the same number of triangles as QSlim to see which was better able to represent the shape.
                 </p>
                 <p>
                     The research showed that QSlim could be used to very effectively reduce the geometry of these terrain meshes while maintaining high shape accuracy as compared to the terrain generator at teh same number of triangles.
                 </p>
                 <p>
-                    This would allow savings in GPU memory for the mesh data and time to draw, with minimal sacrifcy to visual quality. However, in real time applications it may be impratical as the implementation of QSlim I used could take multiple minutes to optimise a mesh. Multi-threaded and Compute shader implementations of QSlim exist that are able to optimise a mesh in real time however.
+                    This would allow savings in GPU memory for the mesh data and time to draw, with minimal sacrifice to visual quality. However, in real time applications it may be impractical as the implementation of QSlim I used could take multiple minutes to optimise a mesh. Multi-threaded and Compute shader implementations of QSlim exist that are able to optimise a mesh in real time however.
                 </p>
             </div>
         </div>
@@ -73,23 +73,23 @@
         <section id="-qslim" class="main-section">
             <h2>Qslim - Mesh Simplifier</h2>
             <p>
-                Qslim is a mesh simplification algorithm first posed by Garland and Heckbert in the 1997 paper "Surface simplification using quadric error matrics".
+                Qslim is a mesh simplification algorithm first posed by Garland and Heckbert in the 1997 paper "Surface simplification using quadric error metrics".
                 This is done by computing a quadric error matrix for each vertex.
             </p>
 
             <div class="gallery-grid" >
                 <figure width="52%">
                     <img class="gallery-screenshot" src="../images/Disseration/Half-Edge-Contraction-Heckbert.png" width="100%">
-                    <figcaption>Illustraion of a half-edge contarction. Source: M. Garland and P. S. Heckbert, "Surface simplification using quadric error matrics" 1997</figcaption>
+                    <figcaption>Illustration of a half-edge contraction. Source: M. Garland and P. S. Heckbert, "Surface simplification using quadric error metrics" 1997</figcaption>
                 </figure>
                 <figure width="32%">
-                    <img alt="Image of two wireframe Standford Bunnies. On the left, full resolution bunny @69k tris. The right bunny has been simplified to 999 triangles" src="../images/Disseration/WireFrame Bunnies.png"  width="100%">
-                    <figcaption>Image of two wireframe Standford Bunnies. On the left, full resolution bunny @69k tris. The right bunny has been simplified to 999 triangles. Source: Own work/figcaption>
+                    <img alt="Image of two wireframe Stanford Bunnies. On the left, full resolution bunny @69k tris. The right bunny has been simplified to 999 triangles" src="../images/Disseration/WireFrame Bunnies.png"  width="100%">
+                    <figcaption>Image of two wireframe Stanford Bunnies. On the left, full resolution bunny @69k tris. The right bunny has been simplified to 999 triangles. Source: Own work/figcaption>
                 </figure>
             </div>
 
             <p>
-                Qslim anyalsises every vertex in a mesh and builds a list of vertices ordered from least to most impactful to shape accuracy to remove. 
+                Qslim analyses every vertex in a mesh and builds a list of vertices ordered from least to most impactful to shape accuracy to remove. 
             </p>
             <p>
                 These vertices are then removed using half edge contraction until the desired number of vertices has been reached or until the algorithm cannot remove any more vertices without breaking the mesh.
@@ -99,13 +99,13 @@
         <section id="-tgs" class="main-section">
             <h2>Terrain Generation Simplification (TGS)</h2>
             <p>
-                For this expirement terrian generator samples a noise texture also known as a hieght map for a single float that is proccessed into a distance a vertex in the mesh is offset by.
-                Greater resolution can be achived in terrain meshes by decreasing the distances between vertices. This has the effect of sampling the noise texture at small intervals from the previous samples, which makes the terrain look less blocky and more natural.
+                For this experiment terrain generator samples a noise texture also known as a height map for a single float that is processed into a distance a vertex in the mesh is offset by.
+                Greater resolution can be achieved in terrain meshes by decreasing the distances between vertices. This has the effect of sampling the noise texture at small intervals from the previous samples, which makes the terrain look less blocky and more natural.
             </p>
             <div class="gallery-flex">
                 <figure width="300px">
                     <img src="../images/Disseration/HeightMapPlain.png" width="300px">
-                    <figcaption style="max-width: 300px;"><p>Example heightmap created with<br>Terragan 18/03/2006 Source: Wikipedia</p></figcaption>
+                    <figcaption style="max-width: 300px;"><p>Example heightmap created with<br>Terragen 18/03/2006 Source: Wikipedia</p></figcaption>
                 </figure>
                 <figure>
                     <img src="../images/Disseration/HeightMapHighSamp.png" width="300px">
@@ -117,7 +117,7 @@
                 </figure>
             </div>
             <p>
-                Simplifying procedural terrain generated in this way is quite simple, dont generate such a large mesh to start with.
+                Simplifying procedural terrain generated in this way is quite simple, don't generate such a large mesh to start with.
             </p>
             <div class="gallery-flex">
                 <figure>
@@ -136,10 +136,10 @@
                 Hypotheses
             </h2>
             <p>
-                In this expirment we tested whether Qslim could produce results that more accurately represented a high frequency terrain mesh than the terrain generator could do at a lower sample rate.
+                In this experiment we tested whether Qslim could produce results that more accurately represented a high frequency terrain mesh than the terrain generator could do at a lower sample rate.
             </p>
             <p>
-                We conducted a wide anaylsis of Qslim evaluating how it handled varied input mesh size and reduction rates to determine which had the largest effect on accuracy.
+                We conducted a wide analysis of Qslim evaluating how it handled varied input mesh size and reduction rates to determine which had the largest effect on accuracy.
             </p>
             <p>
                 We compared Qslim to the TGS algorithm to determine if it always produced more accurate results as we would expect and determined if it was useful tool in games which generated terrain in this manor.
@@ -162,10 +162,10 @@
             </h2>
 
             <p>
-                In order to avoid having to ask people what they thought looked better Qslim or TGS, a way of quantifing the quality of each algorithm was needed. We decided to define quality as the accuracy each algorithm was able to maintain compared to a high resolution terrain mesh, with the reasonable assumption being if a high resolution terrain mesh looked the "best" then the best simplification algorithm is the one that manages to best match the original shape.
+                In order to avoid having to ask people what they thought looked better Qslim or TGS, a way of quantifying the quality of each algorithm was needed. We decided to define quality as the accuracy each algorithm was able to maintain compared to a high resolution terrain mesh, with the reasonable assumption being if a high resolution terrain mesh looked the "best" then the best simplification algorithm is the one that manages to best match the original shape.
             </p>
             <p>
-                We used Geometric Deviation to determine this. Geometry Deviation is the minimum euclidean distance between each vertex on mesh A and a point on Mesh B, where mesh A is in this case is our high resoltuion referenece mesh and Mesh B is our simplified mesh.
+                We used Geometric Deviation to determine this. Geometry Deviation is the minimum euclidean distance between each vertex on mesh A and a point on Mesh B, where mesh A is in this case is our high resolution reference mesh and Mesh B is our simplified mesh.
             </p>
             
             <div class="gallery-flex">
@@ -189,11 +189,11 @@
             <div class="gallery-flex">
                 <figure>
                     <img src="../images/Disseration/Test Bun.png" width="500px">
-                    <figcaption style="max-width: 525px;"><p>Geometric Devation heatmap (right) produced by calculating the Devation Qslimed standford bunny (left) as compared to the original (right) Source: Own work</p></figcaption>
+                    <figcaption style="max-width: 525px;"><p>Geometric Deviation heatmap (right) produced by calculating the Deviation Qslimed Stanford bunny (left) as compared to the original (right) Source: Own work</p></figcaption>
                 </figure>
                 <figure>
                     <img src="../images/Disseration/Sphere-CubeMeshDev.png" width="500px">
-                    <figcaption style="max-width: 525px;"><p>Geometruc Deviation heatmap of a sphere compared to a cube, note the four red blobs show the furthest points of the sphere from the cube, while the pole is blue indicating its exactly on the same plane as the cube's top face: Own work</p></figcaption>
+                    <figcaption style="max-width: 525px;"><p>Geometric Deviation heatmap of a sphere compared to a cube, note the four red blobs show the furthest points of the sphere from the cube, while the pole is blue indicating its exactly on the same plane as the cube's top face: Own work</p></figcaption>
                 </figure>
             </div>
             
@@ -207,10 +207,10 @@
                 Experiment
             </h2>
                 
-            <p>The expirment runs through all the subdivision and reducetion rate levels on 10 randomly generated "planet" meshes each with a unique seed. The terrain generation algorithm is deterministic to the seed.</p>
-            <p> There are 10 planets, 10 subdivision levels, 19 reduction rate steps meaning each algorithm is subjected to 1900 discrete tests. 615 600 observations where made across the whole expirment</p>
+            <p>The experiment runs through all the subdivision and reduction rate levels on 10 randomly generated "planet" meshes each with a unique seed. The terrain generation algorithm is deterministic to the seed.</p>
+            <p> There are 10 planets, 10 subdivision levels, 19 reduction rate steps meaning each algorithm is subjected to 1900 discrete tests. 615 600 observations where made across the whole experiment</p>
             <p>
-                The tests where conducted in a custm vulkan graphics environment and followed this order of operations
+                The tests where conducted in a custom vulkan graphics environment and followed this order of operations
             </p>
             <div class="gallery-flex">
                 <img class="gallery-screenshot" src="../images/Disseration/Expirment Operations.drawio.svg" width="25%">
@@ -229,9 +229,9 @@
                     <img src="../images/Disseration/5-50_5-55.png" width="1200px">
                 </figure>
             </div>
-            <p>At 5% input reduction - Qslim produces more devation that TGS in all subdivision cases apart from 5 and 10.</p>
+            <p>At 5% input reduction - Qslim produces more deviation that TGS in all subdivision cases apart from 5 and 10.</p>
             <p>Above 35% reduction rate, Qslim out performs TGS at every subdivision level.</p>
-            <p>The results also establish a trend that as reduction rate increases (that is more of the original mesh is kept) Qslim performs almost exponetially better that TGS</p>
+            <p>The results also establish a trend that as reduction rate increases (that is more of the original mesh is kept) Qslim performs almost exponentially better that TGS</p>
 
         </section>
 
@@ -278,7 +278,7 @@ results.</p>
                 </figure>
             </div>
             <p>These results focus on the most revealing set of tests the 25-75% range at each subdivision level</p>
-            <p>Here we can see QSlim outperforms TGS in almost every case apart from when subdivisions = 5 an 10, where TGS out performs it slightly at 25%, 30% and 25% respecively.</p>
+            <p>Here we can see QSlim outperforms TGS in almost every case apart from when subdivisions = 5 an 10, where TGS out performs it slightly at 25%, 30% and 25% respectively.</p>
             <p>We can clearing also see Qslim does much better when the start mesh is larger. It is able to pull geometry out of flat uniform areas while preserving geometry in complex areas</p>
         </section>
 
@@ -297,7 +297,7 @@ results.</p>
                 </figure>
                 <figure>
                     <img src="../images/Disseration/50 and 50.png" width="1200px">
-                    <figcaption style="max-width: 1200px;"><p>50 Subdivisions @50% of original geometry. Qslim is on the right, TGS is on the left. Qslim is much better than TGS here, the heatmap shows Qlsim is almost completely blue while TGS has lots of tequoise and ligher colours especially around mountains</p></figcaption>
+                    <figcaption style="max-width: 1200px;"><p>50 Subdivisions @50% of original geometry. Qslim is on the right, TGS is on the left. Qslim is much better than TGS here, the heatmap shows Qslim is almost completely blue while TGS has lots of turquoise and lighter colours especially around mountains</p></figcaption>
                 </figure>
             </div>
         </section>
@@ -307,7 +307,7 @@ results.</p>
         <section id="-findings5" class="main-section">
             <h2>Findings Pt5</h2>
             <p>We can say that Qslim is not better in 100% of cases, however it is better in a vast majority of cases.</p>
-            <p>Reguarding out most impactful questions we ran a linear model to determine what had the largest impact out of our three variables, The simpleification algorithm, the reduction rate and the subdivisions.</p>
+            <p>Regarding out most impactful questions we ran a linear model to determine what had the largest impact out of our three variables, The simplification algorithm, the reduction rate and the subdivisions.</p>
             <div class="gallery-flex">
                 <figure>
                     <img src="../images/Disseration/PrattAnyalsis.png" width="500px">
@@ -323,15 +323,15 @@ results.</p>
             <h2>Implications</h2>
             <p>From the results we can say that Qslim is ineffective at creating a simplified mesh of 1000 triangles or lower. In these cases it is better to just use the terrain generator.</p>
             <p>The same is also true if the input mesh is 1000 triangles or lower. Qslim doesn't produce acceptable results with small input meshes</p>
-            <p>However, when simplifying a mesh 1000 triangles is really not very many triangles, at any reasonable triangle count, Qslim produces significantly better results, esepcially if at least 40% of the original mesh is kept</p>
+            <p>However, when simplifying a mesh 1000 triangles is really not very many triangles, at any reasonable triangle count, Qslim produces significantly better results, especially if at least 40% of the original mesh is kept</p>
         </section>
 
         <section id="-limitations" class="main-section">
             <h2>Limitations</h2>
-            <p>This anyalsis has some limitations. Starting with the meshes, they arent 1 contiguous mesh they are 162 seperate meshes, the largest indivudal mesh is 15.6k triangles which is relatively low. They are also flatplane meshes - they do not enclose themselves.</p>
+            <p>This analysis has some limitations. Starting with the meshes, they aren't 1 contiguous mesh they are 162 separate meshes, the largest individual mesh is 15.6k triangles which is relatively low. They are also flat plane meshes - they do not enclose themselves.</p>
             <p>The TGS algorithm is also limited, it was unable to produce results for 5 test cases due to the subdivision LOD generation.</p>
-            <p>The TGS algorithm is also only showing 1 type of terrain, the results for differnet biomes or terrain generation algorithms may be differnet</p>
-            <p>Finally, we did not measure visual quality, we measured shape presevation accuracy. This does not mean Qslim produced results that actually looked better than TGS, subjectively they may look better or worse. We did not measure this to avoid needing human participants.</p>
+            <p>The TGS algorithm is also only showing 1 type of terrain, the results for different biomes or terrain generation algorithms may be different</p>
+            <p>Finally, we did not measure visual quality, we measured shape preservation accuracy. This does not mean Qslim produced results that actually looked better than TGS, subjectively they may look better or worse. We did not measure this to avoid needing human participants.</p>
 
             <div class="gallery-flex">
                 <figure>
@@ -344,7 +344,7 @@ results.</p>
         
         <section id="-testing" class="main-section">
             <h2>Software Testing</h2>
-            <p>Software testing the computing artefact underwent included, custom unit testing for the CLI interface, stress testing and acceptance testing for the automated expirment process, which acculuated 15hrs of uninterrupted running. Finally validation of Qslim was undertaken to ensure it was prodecusing results inline with its creators findings. </p>
+            <p>Software testing the computing artefact underwent included, custom unit testing for the CLI interface, stress testing and acceptance testing for the automated experiment process, which accumulated 15hrs of uninterrupted running. Finally validation of Qslim was undertaken to ensure it was producing results inline with its creators findings. </p>
 
             <div class="gallery-flex">
                 <figure>
@@ -354,12 +354,12 @@ results.</p>
         </section>
 
         <section id="-snp" class="main-section">
-            <h2>Ehtical COnsiderations</h2>
+            <h2>Ethical Considerations</h2>
             <p>No human participants for this study where needed or used.</p>
             <p>Environmentally, no data center was needed either, just a desktop computer.</p>
             <p>All the Software frameworks where appropriately licensed (MIT, GNU GPL, zlib, Apache 2.0 and GPLv3)</p>
             <p>Algorithms are available online published by the original authors for research and development</p>
-            <p>Some algorithms may have IP controls attached for commerical venture</p>
+            <p>Some algorithms may have IP controls attached for commercial venture</p>
             <p>No breaches of the british computing society ethical standards</p>
         </section>
 

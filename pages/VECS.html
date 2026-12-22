@@ -69,7 +69,7 @@
             </p>
             <h2>Why make a game engine?</h2>
             <p>
-                Originally I built VECS originally for a University module that they expected us to build an OpenGL environemt then make a graphics effect in it. Then I used as the graphics environemnt for my disseration.
+                Originally I built VECS originally for a University module that they expected us to build an OpenGL environment then make a graphics effect in it. Then I used as the graphics environment for my dissertation.
             </p>
             <p>
                 I kept developing it after university because it was fun and because it was teaching me about vulkan and game engine design. I'm under no delusion that VECS will ever be used to make a shippable game. It is purely for entertainment and learning.
@@ -81,10 +81,10 @@
             <table>
                 <tr>
                     <td>
-                        GPU Fustrum Culling
+                        GPU Frustum Culling
                     </td>
                     <td>
-                        GPU Depth Occulsion Culling
+                        GPU Depth Occlusion Culling
                     </td>
                 </tr>
                 <tr>
@@ -100,7 +100,7 @@
                         Mikktspace Vertex Tangent Generation
                     </td>
                     <td>
-                        Simple ECS Arcitecture
+                        Simple ECS Architecture
                     </td>
                 </tr>
                 <tr>
@@ -108,7 +108,7 @@
                         Assimp and Magick.NET Asset Importers
                     </td>
                     <td>
-                        Casde Dirctional Light Shadows
+                        Cascading Directional Light Shadows
                     </td>
                 </tr>
                 <tr>
@@ -181,7 +181,7 @@
                 <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_descriptor_buffer.html" target="_blank">VK_EXT_descriptor_buffer</a> is a vulkan extension that replace the descriptor set and descriptor pool workflow with a VkBuffer that maps to shader descriptors. This makes the memory allocations for descriptor data more explicit. I found this make descriptor handling much more simple to understand and implement.
             </p>
             <p>
-                Descriptor Buffer has been deprcated by <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_descriptor_heap.html" target="_blank">VK_EXT_descriptor_heap</a> which is Vulkan implementation of Direct X 12 feature of the same name and exists due to performance edge case issues particularly on mobile hardware with descriptor buffer. Descriptor heaps have more restrictions such as image/samplers and buffer/uniform resources being treated as separate objects.
+                Descriptor Buffer has been deprecated by <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_descriptor_heap.html" target="_blank">VK_EXT_descriptor_heap</a> which is Vulkan implementation of Direct X 12 feature of the same name and exists due to performance edge case issues particularly on mobile hardware with descriptor buffer. Descriptor heaps have more restrictions such as image/samplers and buffer/uniform resources being treated as separate objects.
             </p>
             <h4>Why not Descriptor Heap?</h4>
             <p>
@@ -200,10 +200,10 @@
             </p>
             <h3>NOESIS</h3>
             <p>
-                For NOESISgui I had to write my own Vulkan Driver based on the CPP Vulkan driver in the Noesis sample, I made some improvements on it to reduce the number of graphics pipeline variants needed. Firstly by using dynamic rendering, and secondly from extened dynamic states. Vulkan supports (depending on the driver) additional dynamic states for polygon mode, color blend equation & enable, rasterization samples and colorwrite enable. These are all ops the sample NOESIS driver treats as static per pipeline but can be made dynamic, which massively cuts the number of duplicate pipelines (that is pipelines with the same shader modules) NOESIS creates.
+                For NOESISgui I had to write my own Vulkan Driver based on the CPP Vulkan driver in the Noesis sample, I made some improvements on it to reduce the number of graphics pipeline variants needed. Firstly by using dynamic rendering, and secondly from extended dynamic states. Vulkan supports (depending on the driver) additional dynamic states for polygon mode, color blend equation & enable, rasterization samples and color write enable. These are all ops the sample NOESIS driver treats as static per pipeline but can be made dynamic, which massively cuts the number of duplicate pipelines (that is pipelines with the same shader modules) NOESIS creates.
             </p>
             <p>
-                Per Vulkans guidence minimising the number of graphics pipelines and vkCmdBindPipeline calls is an easy way to improve performance. Dynamic Rendering and additional dynamic states are what has allowed VECS to use just ~21 pipelines in its Sponza demo scene, with SMAA, Bloom, SSAO and the NOESIS Editor View.
+                Per Vulkan's guidance minimising the number of graphics pipelines and vkCmdBindPipeline calls is an easy way to improve performance. Dynamic Rendering and additional dynamic states are what has allowed VECS to use just ~21 pipelines in its Sponza demo scene, with SMAA, Bloom, SSAO and the NOESIS Editor View.
             </p>
         </section>
 
@@ -215,13 +215,13 @@
             </p>
             <p>
                 Timeline Semaphores extend and mostly replace the Binary Semaphores vulkan uses. Binary semaphores can either be in the signaled or unsignaled state. A timeline semaphore is attached to a 64 bit number that can only increase. Queue submissions can wait and signal the same timeline semaphore,
-                a Sumbssion waits for the value of the counter to be equal to or greater than an arbitary value provided at submission time, while a Submission can signal the semaphore to increase to a value provided at submission time.
+                a Submission waits for the value of the counter to be equal to or greater than an arbitrary value provided at submission time, while a Submission can signal the semaphore to increase to a value provided at submission time.
             </p>
-            <p>Timeline Semaphores can be used across multiple queues, althought VECS only uses a single queue for everything. A fancy feature of Timeline Semaphores is the ability to signal and wait for them on the host side allowing VkFences to be totally disposed of.</p>
-            <p>Within the same queue work must be submitted to the queue to guaratee forward progress, this means you cannot submit a command buffer that depends on the work of a command buffer submitted afterwards. Across multiple queues this restriction does not apply. I considered using multiple queues but havent as the AMD graphics drivers for linux, at least that I could find only supports a single graphics queue.</p>
+            <p>Timeline Semaphores can be used across multiple queues, although VECS only uses a single queue for everything. A fancy feature of Timeline Semaphores is the ability to signal and wait for them on the host side allowing VkFences to be totally disposed of.</p>
+            <p>Within the same queue work must be submitted to the queue to guarantee forward progress, this means you cannot submit a command buffer that depends on the work of a command buffer submitted afterwards. Across multiple queues this restriction does not apply. I considered using multiple queues but haven't as the AMD graphics drivers for linux, at least that I could find only supports a single graphics queue.</p>
             <h4>Timeline Semaphores & PresentKHR Gotcha</h4>
             <p>
-                Timeline semaphores cannot be used in vkQueuePresentKHR calls. This requires some extra finagling for synchronising presents but presents are differnet from every other type of submission so in pratice this is ok.
+                Timeline semaphores cannot be used in vkQueuePresentKHR calls. This requires some extra finagling for synchronising presents but presents are different from every other type of submission so in practice this is ok.
             </p>
             <h3>Submission and Present</h3>
             <p>
@@ -237,15 +237,15 @@
                     <figcaption>The Main and Swap Chain Sync threads are dependant on each other, Swap Chain Sync will unblock the Main Thread as soon as possible - it really does just modify two numbers before unblocking it. The queue Submitter is given work by both threads, the Timeline wait acts as the sync point between the host and gpu, but it does not make the queue submitter dependant on any other thread.</figcaption>
                 </figure>
             </div>
-            <p>For the purposes of Sumbission, Vulkan has three threads. The "Main Thread", is responsible for creating work to submit and running the update loop.</p>
-            <p>The "SwapChain Syncroniser" thread manages the SwapChain - acquiring swapchain images and enqueueing present operations. It also controls the "frame index" for frames in flight purposes, by default VECS allows two concurrent frames.</p>
+            <p>For the purposes of Submission, Vulkan has three threads. The "Main Thread", is responsible for creating work to submit and running the update loop.</p>
+            <p>The "SwapChain Synchroniser" thread manages the SwapChain - acquiring swapchain images and enqueueing present operations. It also controls the "frame index" for frames in flight purposes, by default VECS allows two concurrent frames.</p>
 
-            <p>The Main Thread signals and waits on the Syncroniser thread when a frame has finished being recorded, once signaled the Syncroniser increments the frameIndex and semaphore reference counter value. At this point the synchroniser unblocks the Main Thread, allowing generation of the next frame to begin. While that frame is being generated, it prepares the swapchain for present by copying the display output texture to the swapchain image and enqueueing the special present submission for Queue Submitter Thread.</p>
-            <p>This special submission only includes the commands for copying the output texture to the swapchain and has two additional binary semaphores ontop of the timeline semaphore, firstly a wait for "acquired image ready" - to indicate the swapchain can be copied to, and secondly a signal "render complete" - which is what vkQueuePresentKHR will wait for.</p>
+            <p>The Main Thread signals and waits on the Synchroniser thread when a frame has finished being recorded, once signaled the Synchroniser increments the frameIndex and semaphore reference counter value. At this point the synchroniser unblocks the Main Thread, allowing generation of the next frame to begin. While that frame is being generated, it prepares the swapchain for present by copying the display output texture to the swapchain image and enqueueing the special present submission for Queue Submitter Thread.</p>
+            <p>This special submission only includes the commands for copying the output texture to the swapchain and has two additional binary semaphores on top of the timeline semaphore, firstly a wait for "acquired image ready" - to indicate the swapchain can be copied to, and secondly a signal "render complete" - which is what vkQueuePresentKHR will wait for.</p>
 
             <p>Finally the "Queue Submitter" thread which is the only thread allowed to submit to the VkQueue object. This thread basically runs a constant loop emptying a queue of submission operations. It has logic to ensure forward progress is made by buffering submissions that are waiting for a signal it knows there has been no submission to provide the signal, then submits these buffered items sequentially.</p>
             <p>It doesn't actually run the loop constantly it is dependant on a signal operation which is triggered whenever a submission is enqueued.</p>
-            <p>Queue Submitter also has logic for QueuePresent operations generated by the SwapChain Syncroniser thread, after submitting these it waits for the timeline semaphore to reach the "BeginPresent" mark before submitting more work.</p>
+            <p>Queue Submitter also has logic for QueuePresent operations generated by the SwapChain Synchroniser thread, after submitting these it waits for the timeline semaphore to reach the "BeginPresent" mark before submitting more work.</p>
             <p>
                 Queue submissions can be made at any point during the frame render cycle and from any thread in VECS. The Queue Submitter thread will buffer them and submit them when appropriate.
             </p>
@@ -256,7 +256,7 @@
             <div class="gallery-grid" >
                 <figure width="100%">
                     <img class="gallery-screenshot" src="../images/VECS/GPUBusy.png" width="100%">
-                    <figcaption>This is a screenshot of the GPU Busy vs frametime graph from Intel Presentmon. In a perfect world these two lines are ontop of each other. The closer they are the lower the idle time on the GPU is, this is effectively a graph showing how CPU bottlenecked the game is. The Sponza test scene in VECS is very light weight for my RX 7800XT, it runs at 610fps and appears CPU bottlenecked by 90 microseconds.</figcaption>
+                    <figcaption>This is a screenshot of the GPU Busy vs frame time graph from Intel Presentmon. In a perfect world these two lines are on top of each other. The closer they are the lower the idle time on the GPU is, this is effectively a graph showing how CPU bottlenecked the game is. The Sponza test scene in VECS is very light weight for my RX 7800XT, it runs at 610fps and appears CPU bottlenecked by 90 microseconds.</figcaption>
                 </figure>
             </div>
         </section>
@@ -271,10 +271,10 @@
                 VECS uses Indirect drawing, sometimes called a GPU driven rendering. This design allows the GPU to modify what draw commands it executes post command buffer recording using a compute shader and reduces the number of CmdDraw calls made by the CPU during rendering.
             </p>
             <p>
-                When the rendered Entities are modified a GPU Buffer of Draw commands is updated which provide the parameters ususally used in a CmdDrawIndexed command. The buffer is then sent to the GPU and isnt modified by the CPU until the rendering contents is changed. To draw objects, bind pipelines and descriptors as usually then use CmDrawIndexedIndirect to draw indirectly, this method takes the VkBuffer and number of cmds from that buffer to execute.
+                When the rendered Entities are modified a GPU Buffer of Draw commands is updated which provide the parameters usually used in a CmdDrawIndexed command. The buffer is then sent to the GPU and isn't modified by the CPU until the rendering contents is changed. To draw objects, bind pipelines and descriptors as usually then use CmDrawIndexedIndirect to draw indirectly, this method takes the VkBuffer and number of cmds from that buffer to execute.
             </p>
             <p>
-                Its important the commands in this buffer are sorted such to minimise the number of descriptor and VkPipeline binds. This saves the number of CPU draw calls requested and ensures the GPU doesnt  have to perform unnecessarily bind commands.
+                Its important the commands in this buffer are sorted such to minimise the number of descriptor and VkPipeline binds. This saves the number of CPU draw calls requested and ensures the GPU doesn't  have to perform unnecessarily bind commands.
             </p>
             <p>
                 Culling is achieved using a Compute Shader run before the RenderPass starts, this modifies the VkBuffer of DrawCommands by setting the InstanceCount to 0 or 1. See the culling section for more about culling specifically.
@@ -312,7 +312,7 @@
             </pre>
             <h3>Queues</h3>
             <p>
-                DrawBlob uses DrawQueues for draw command generation and execution. For generation, entities are copied to four local arrays, an entity refernece, the specific IndirectDrawCommand, and a MeshMaterialReference. During this data gathering phase, each MeshMaterialReference is sent to every DrawQueue registered to DrawBlob, they decide if it wishes to add or skip the entity to its draw command list.
+                DrawBlob uses DrawQueues for draw command generation and execution. For generation, entities are copied to four local arrays, an entity reference, the specific IndirectDrawCommand, and a MeshMaterialReference. During this data gathering phase, each MeshMaterialReference is sent to every DrawQueue registered to DrawBlob, they decide if it wishes to add or skip the entity to its draw command list.
             </p>
             <pre class="code-bg code-member">
                 <span class="code-comment">// Example of a DrawQueue definition from VECS for the Forward rendering</span>
@@ -375,7 +375,7 @@
                 }
             </pre>
             <p>
-                Queues are ususally added to/removed from DrawBlob by the active renderer. But some like the transparent queue are added by the OIT pass.
+                Queues are usually added to/removed from DrawBlob by the active renderer. But some like the transparent queue are added by the OIT pass.
             </p>
             <p>
                 Once the all queues have gathered all the entities they will generate commands for, in parallel each queue is sorted (SortQueuePhaseOne) and then has its material islands counted. What is a Material Island? It is a set of entity draw commands that share the same VkPipeline, material variant and mesh - or to put it another way it represents a single CPU DrawCall which may cover 0 to N IndirectDrawCalls on the GPU.
@@ -459,7 +459,7 @@
                     {
                         <span class="code-local">command</span> = <span class="code-local">drawCmds</span>[<span class="code-local">i</span>];
                         
-                        <span class="code-comment">// Skip command if the material variant doesnt exists</span>
+                        <span class="code-comment">// Skip command if the material variant doesn't exists</span>
                         <span class="code-control">if</span> (_matVariants[<span class="code-local">command</span>.Variant] <span class="code-operator">==</span> <span class="code-keyword">null</span>)
                         {
                             <span class="code-control">continue</span>;
@@ -506,7 +506,7 @@
                 }
             </pre>
             <p>
-                Below show Indirect command execution in RenderDoc of the main Sponza test scene. This shows the Deferred object pass and the depth only prepass
+                Below show Indirect command execution in RenderDoc of the main Sponza test scene. This shows the Deferred object pass and the depth only pre-pass
             </p>
             
             <div class="gallery-grid" >
@@ -519,8 +519,8 @@
                 </figure>
             </div>
             <h4>Draw Command Culling</h4>
-            <p>Culling commands are issued using the same pattern as execution. You call DrawBlob.Cull and provide the queue id or reference. Interally, the DrawBlob then calls Cull on the Queue which sends its IndirectCommandBuffer to the FustrumCull class to prepare and dispatch the compute shader.</p>
-            <p>The method returns a bool to indicate if the culling operation occured, if there are no commands to cull, no cull dispatch is made. As Compute Shaders can only be dispatched outside RenderPasses, this flag lets me skip the RenderPass where possible, or perform just a clear op.</p>
+            <p>Culling commands are issued using the same pattern as execution. You call DrawBlob.Cull and provide the queue id or reference. internally, the DrawBlob then calls Cull on the Queue which sends its IndirectCommandBuffer to the FrustumCull class to prepare and dispatch the compute shader.</p>
+            <p>The method returns a bool to indicate if the culling operation occurred, if there are no commands to cull, no cull dispatch is made. As Compute Shaders can only be dispatched outside RenderPasses, this flag lets me skip the RenderPass where possible, or perform just a clear op.</p>
         </section>
             
         <section id="culling" class="main-section">
