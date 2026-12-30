@@ -528,10 +528,89 @@
             
         <section id="culling" class="main-section">
             <h2>Culling System</h2>
+            <p>VECS has a couple of culling systems for entities. Both Depth and Colour passes use frustum culling, that culls objects outside the camera frustum including the near and far plane. Colour passes can optionally use Depth occlusion culling assuming a depth pre-pass was performed before.</p>
+            <p>Both frustum and depth culling use AABBs supplied in a Render Buffer to the same compute shader. AABB consist of min max vector3s but are provided as vector4s for memory alignment purposes. The w component of min is used to allow a object to never be culled. The compute shader writes directly to the DrawCommand buffer as detailed in the Draw Command Generation section.</p>
+            <p>The draw command buffer also provides layer flags per object, these are masked with include/exclude flags allowing the culling shader to draw only the objects requested. The layer mask includes flags for Default, NoShadow, OnlyShadow and Transparent.</p>
+
+            
+            <div class="gallery-grid" >
+                <figure width="49%">
+                    <img class="gallery-screenshot" src="../images/VECS/No Frustum Culling 1.png" width="100%">
+                    <figcaption>Depth pre-pass whole pass view in RenderDoc (camera frustum highlighted in red)</figcaption>
+                </figure>
+                <figure width="49%">
+                    <img src="../images/VECS/Frustum Culling 1.png"  width="100%">
+                    <figcaption>As the sponza demo seen is made of some physically large meshes, parts of it are always kept in. but a lot of geometry is skipped.</figcaption>
+                </figure>
+            </div>
+            <div class="gallery-grid" >
+                <figure width="49%">
+                    <img class="gallery-screenshot" src="../images/VECS/No Frustum Culling 2.png" width="100%">
+                    <figcaption>Alternate view</figcaption>
+                </figure>
+                <figure width="49%">
+                    <img src="../images/VECS/Frustum Culling 2.png"  width="100%">
+                    <figcaption>The fabric curtains are very complex meshes culled in this way</figcaption>
+                </figure>
+            </div>
+            <div class="gallery-grid" >
+                <figure width="49%">
+                    <img class="gallery-screenshot" src="../images/VECS/Culling Colour Out.jpg" width="100%">
+                    <figcaption>What is actually seen by the camera</figcaption>
+                </figure>
+            </div>
         </section>
 
         <section id="meshtask" class="main-section">
             <h2>Mesh Task Shading</h2>
+            <p>I wanted to do mesh shading because I heard the old vulkan renderer in rainbow six siege was able to cull per primitive using it, I just thought that was cool.</p>
+            <p>Mesh shading is mildly annoying tho as only Nvidia Turing (GTX 16 and RTX 20 series) and AMD Navi II (RX 6000 series) and newer support it in Vulkan. This means in order to keep support for older but still usable cards like GTX 10 series you have to keep the vertex shader based graphics pipelines around.</p>
+            <p>This I did, adding MeshShading as an option that turns on on hardware that supports it, and ECS objects created that give the material provider mesh shader variants use them over the vertex shader based ones.</p>
+            <p>On the mesh side too things are duplicated. I used zeux mesh optimizer library to create meshlet data for any mesh imported when mesh shading is enabled, this creates duplicate index, and vertex buffers in addition to the additional mesh data buffers for meshlets and meshlet bounds.</p>
+            <p>VECS uses up 64 vertices and 96 triangles per meshlet. I haven't done any testing to see if other values would be more performant, these seem to work well enough. </p>
+            
+            <div class="gallery-grid" >
+                <figure width="49%">
+                    <img class="gallery-screenshot" src="../images/VECS/Cull Mesh Behind Camera Frustum.png" width="100%">
+                    <figcaption>Looking from just behind the camera in RenderDoc we can see the curtain on the right is incomplete as the task shader has discarded some meshlets from it where the object intersects the camera frustum.</figcaption>
+                </figure>
+            </div>
+            <div class="gallery-grid" >
+                <figure width="49%">
+                    <img class="gallery-screenshot" src="../images/VECS/Cull Mesh Second Floor.png" width="100%">
+                    <figcaption>View from behind and above the main camera shows part of the roof on the ground floor is culled with mesh shading</figcaption>
+                </figure>
+                <figure width="49%">
+                    <img src="../images/VECS/Cull Vertex Second Floor.png"  width="100%">
+                    <figcaption>The vertex shading pass from a similar position shows a lot more geometry is rasterized</figcaption>
+                </figure>
+            </div>
+            <br>
+            <h2>Primitive Culling</h2>
+            <p>I believe the architecture I created for this is quite neat. I wrote a variant of the frustum culling shader that works on the meshtaskcommands used when mesh shading. This variant accepts up to 6 projection matrices for a single view, corresponding to up to 6 texture layers.</p>
+            <p>The shader culls at the object level for each view projection combination, and writes a layer flag to the taskcommand indicate which projections the object appears in.</p>
+            <p>When the task shader executes, it is able to dispatch mesh shaders for each texture layer based on the object flags, but it additionally culls per meshlet within the frustum for the layer</p>
+            <p>Then within the mesh shaders that get launched per primitive culling is performed, triangles behind or outside the view frustum are marked as culled.</p>
+
+            <p>This view shows the mesh shader output data as well the visualisation, the selected vertex (blue square) and primitive (red sliver next to it)</p>
+            <p>gl_cullr-Prim here means if mesh shader marked the Primitive as culled on not here these vertices are culled because they are totally behind the camera.</p>
+            <div class="gallery-grid" >
+                <figure width="49%">
+                    <img class="gallery-screenshot" src="../images/VECS/Cull mesh Primiative culling.png" width="100%">
+                </figure>
+            </div>
+            <h2>Multiple layers</h2>
+            <p>The fun thing I see with mesh and task shading though is the ability to gain output layer selection like that provided with geometry shaders but with more effective culling.</p>
+            <p>This has a great benefit for shadow generation for Point and directional lights as it allows the drawing of the whole cubemap/TexArray in one pass instead of 4 or 6 passes.</p>
+            
+            <p>Below is a multilayer output example, six faces of a cubemap generated with from a single vkCmdDrawMeshIndirect call. Its possible to do this with geometry shaders but it would require drawing all the geometry within the lights radius not just what each face can see.</p>
+            <div class="gallery-grid" >
+                <figure width="49%">
+                    <img class="gallery-screenshot" src="../images/VECS/Mesh Shader Point Light Output.png" width="100%">
+                    <figcaption>RenderDoc doesn't display multiple layer outputs very well. Looking closely at the Draw DepthOnly Queue its possible to see some of the alpha clipping objects are only draw for 1 or 2 of the cubemap faces reflected in the y component of the Indirect dispatch command.</figcaption>
+                </figure>
+            </div>
+            
         </section>
 
         <section id="gallery" class="main-section">
